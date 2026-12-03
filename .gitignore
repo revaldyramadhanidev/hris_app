@@ -1,0 +1,14 @@
+/config/koneksi.php
+
+.env
+.env.*
+
+/uploads/
+/assets/uploads/
+
+.DS_Store
+Thumbs.db
+*.log
+
+/cache/
+/tmp/

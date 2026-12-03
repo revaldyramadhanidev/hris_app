@@ -1,0 +1,408 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap');
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins', sans-serif;
+}
+
+body{
+    background:#f1f5f9;
+}
+
+/* SIDEBAR */
+
+.sidebar{
+    width:260px;
+    height:100vh;
+    background:linear-gradient(180deg,#0f172a,#1e293b);
+    position:fixed;
+    left:0;
+    top:0;
+    padding:25px;
+    overflow:auto;
+    box-shadow:4px 0 20px rgba(0,0,0,0.1);
+    z-index:999;
+}
+
+.sidebar h3{
+    color:white;
+    text-align:center;
+    margin-bottom:40px;
+    font-weight:600;
+}
+
+.sidebar a,
+.dark-btn{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    color:#cbd5e1;
+    text-decoration:none;
+    padding:14px 18px;
+    border-radius:12px;
+    margin-bottom:10px;
+    transition:0.3s;
+    font-size:15px;
+    border:none;
+    background:transparent;
+    width:100%;
+    cursor:pointer;
+}
+
+.sidebar a:hover,
+.sidebar a.active,
+.dark-btn:hover{
+    background:#334155;
+    color:white;
+    transform:translateX(5px);
+}
+
+.sidebar i,
+.dark-btn i{
+    width:20px;
+    text-align:center;
+}
+
+/* CONTENT */
+
+.content{
+    margin-left:280px;
+    padding:30px;
+}
+
+/* TOPBAR */
+
+.topbar{
+    background:white;
+    padding:20px 25px;
+    border-radius:18px;
+    margin-bottom:30px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 4px 15px rgba(0,0,0,0.05);
+}
+
+/* CARD */
+
+.card{
+    border-radius:20px;
+}
+
+.card-dashboard{
+    border:none;
+    border-radius:20px;
+    color:white;
+    transition:0.3s;
+    overflow:hidden;
+}
+
+.card-dashboard:hover{
+    transform:translateY(-6px);
+    box-shadow:0 12px 25px rgba(0,0,0,0.15);
+}
+
+.card-dashboard .card-body{
+    padding:30px;
+}
+
+.card-dashboard h5{
+    font-size:17px;
+    opacity:0.9;
+}
+
+.card-dashboard h2{
+    margin-top:15px;
+    font-size:34px;
+    font-weight:bold;
+}
+
+/* TABLE */
+
+.table-container{
+    background:white;
+    padding:25px;
+    border-radius:20px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.08);
+}
+
+.table{
+    margin-top:10px;
+}
+
+.table thead{
+    background:#0f172a;
+    color:white;
+}
+
+.table th{
+    vertical-align:middle;
+    font-size:14px;
+    white-space:nowrap;
+}
+
+.table td{
+    vertical-align:middle;
+    font-size:15px;
+}
+
+.table-hover tbody tr:hover{
+    background:#f8fafc;
+}
+
+/* BUTTON */
+
+.btn{
+    border-radius:10px;
+    padding:10px 18px;
+    font-weight:500;
+}
+
+/* FORM */
+
+.form-control,
+.form-select{
+    border-radius:10px;
+    padding:10px;
+    border:1px solid #cbd5e1;
+}
+
+.form-control:focus,
+.form-select:focus{
+    box-shadow:none;
+    border-color:#3b82f6;
+}
+
+/* BADGE */
+
+.badge{
+    border-radius:10px;
+    font-size:13px;
+    padding:7px 10px;
+}
+
+/* FOOTER */
+
+.footer{
+    text-align:center;
+    margin-top:30px;
+    color:#64748b;
+    font-size:14px;
+}
+
+/* DATATABLE */
+
+.dataTables_length{
+    margin-bottom:15px;
+}
+
+.dataTables_length label{
+    display:flex !important;
+    align-items:center !important;
+    gap:10px;
+    font-weight:500;
+}
+
+.dataTables_length select{
+    min-width:95px !important;
+    height:44px !important;
+    border-radius:12px !important;
+    padding:8px 40px 8px 12px !important;
+    border:1px solid #cbd5e1 !important;
+    background-color:white !important;
+    margin:0 5px !important;
+}
+
+.dataTables_filter{
+    margin-bottom:15px;
+}
+
+.dataTables_filter label{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight:500;
+}
+
+.dataTables_filter input{
+    border-radius:12px !important;
+    padding:8px 12px !important;
+    border:1px solid #cbd5e1 !important;
+    height:44px;
+}
+
+.dataTables_info{
+    padding-top:15px !important;
+    font-weight:500;
+}
+
+.dataTables_paginate{
+    padding-top:15px !important;
+}
+
+.dataTables_paginate .pagination{
+    gap:6px;
+}
+
+.page-link{
+    border-radius:10px !important;
+    border:1px solid #e5e7eb !important;
+    color:#0f172a !important;
+    padding:8px 14px;
+}
+
+.page-item.active .page-link{
+    background:#2563eb !important;
+    border-color:#2563eb !important;
+    color:white !important;
+}
+
+/* DARK MODE GLOBAL */
+
+body.dark-mode,
+body.dark-mode .content{
+    background:#0f172a !important;
+    color:white !important;
+}
+
+body.dark-mode .topbar,
+body.dark-mode .table-container,
+body.dark-mode .card,
+body.dark-mode .card-body,
+body.dark-mode .chart-card{
+    background:#1e293b !important;
+    color:white !important;
+}
+
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode h3,
+body.dark-mode h4,
+body.dark-mode h5,
+body.dark-mode h6,
+body.dark-mode p,
+body.dark-mode small,
+body.dark-mode label{
+    color:white !important;
+}
+
+body.dark-mode .text-muted,
+body.dark-mode .footer{
+    color:#cbd5e1 !important;
+}
+
+body.dark-mode .text-dark{
+    color:white !important;
+}
+
+/* TABLE DARK MODE FIX */
+
+body.dark-mode .table{
+    color:white !important;
+    background:#1e293b !important;
+}
+
+body.dark-mode .table thead,
+body.dark-mode .table thead tr,
+body.dark-mode .table thead th{
+    background:#020617 !important;
+    color:white !important;
+    border-color:#334155 !important;
+}
+
+body.dark-mode .table tbody tr{
+    background:transparent !important;
+}
+
+body.dark-mode .table tbody td{
+    background:#1e293b !important;
+    color:white !important;
+    border-color:#334155 !important;
+}
+
+body.dark-mode .table tbody tr:hover td{
+    background:#334155 !important;
+}
+
+/* BIAR BADGE TETAP KELIHATAN */
+
+body.dark-mode .badge{
+    color:white !important;
+}
+
+body.dark-mode .badge.bg-warning,
+body.dark-mode .badge.text-dark{
+    color:#111827 !important;
+}
+
+/* FORM DARK MODE */
+
+body.dark-mode .form-control,
+body.dark-mode .form-select,
+body.dark-mode .dataTables_filter input,
+body.dark-mode .dataTables_length select{
+    background:#334155 !important;
+    color:white !important;
+    border-color:#475569 !important;
+}
+
+body.dark-mode .form-control::placeholder{
+    color:#cbd5e1 !important;
+}
+
+/* PAGINATION DARK MODE */
+
+body.dark-mode .page-link{
+    background:#1e293b !important;
+    color:white !important;
+    border-color:#334155 !important;
+}
+
+body.dark-mode .page-item.active .page-link{
+    background:#2563eb !important;
+    border-color:#2563eb !important;
+    color:white !important;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:768px){
+
+    .sidebar{
+        width:100%;
+        height:auto;
+        position:relative;
+    }
+
+    .content{
+        margin-left:0;
+        padding:20px;
+    }
+
+    .topbar{
+        flex-direction:column;
+        gap:10px;
+        align-items:flex-start;
+    }
+
+}
+
+.note-approval{
+
+    background:#f1f5f9;
+    border:1px solid #cbd5e1;
+    border-radius:10px;
+    padding:10px;
+    margin-top:10px;
+
+}
+
+body.dark-mode .note-approval{
+
+    background:#334155;
+    border-color:#475569;
+    color:white;
+
+}
