@@ -1,5 +1,6 @@
 
 <?php
+
 require_once __DIR__ . '/config/koneksi.php';
 
 $message = '';
@@ -7,122 +8,306 @@ $success = false;
 $isInstalled = false;
 
 function e($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+    return htmlspecialchars(
+        (string)$value,
+        ENT_QUOTES,
+        'UTF-8'
+    );
 }
 
-// Periksa apakah sudah ada akun di tabel users
-try {
-    $result = $conn->query("SELECT COUNT(*) FROM users");
+// =========================================
+// HELPER HITUNG USER
+// =========================================
+
+function getUserCount(mysqli $conn): int {
+
+    $result = $conn->query(
+        "SELECT COUNT(*) FROM users"
+    );
 
     if (!$result) {
-        throw new RuntimeException("Gagal memeriksa tabel users.");
+        throw new RuntimeException(
+            "Gagal memeriksa tabel users."
+        );
     }
 
-    $userCount = (int)$result->fetch_row()[0];
-    $isInstalled = $userCount > 0;
-} catch (Throwable $e) {
-    error_log($e->getMessage());
-    die("Tidak dapat memeriksa database. Pastikan tabel users tersedia.");
+    $count = (int)$result->fetch_row()[0];
+
+    $result->free();
+
+    return $count;
 }
 
-// Proses pembuatan Superadmin
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$isInstalled) {
+// =========================================
+// PERIKSA STATUS INSTALASI
+// =========================================
+
+try {
+
+    $isInstalled = getUserCount($conn) > 0;
+
+} catch (Throwable $e) {
+
+    error_log($e->getMessage());
+
+    die(
+        "Database belum siap. Periksa konfigurasi dan struktur tabel."
+    );
+
+}
+
+// =========================================
+// PROSES PEMBUATAN SUPERADMIN
+// =========================================
+
+if (
+    $_SERVER['REQUEST_METHOD'] === 'POST' &&
+    !$isInstalled
+) {
 
     $token = $_POST['csrf_token'] ?? '';
 
+    // Validasi CSRF
     if (
         !is_string($token) ||
         !isset($_SESSION['setup_csrf']) ||
+        !is_string($_SESSION['setup_csrf']) ||
         !hash_equals($_SESSION['setup_csrf'], $token)
     ) {
+
         $message = "Permintaan tidak valid. Silakan muat ulang halaman.";
+
     } else {
-        $username = trim($_POST['username'] ?? '');
-        $email = strtolower(trim($_POST['email'] ?? ''));
-        $password = $_POST['password'] ?? '';
-        $confirmPassword = $_POST['confirm_password'] ?? '';
 
-        if (!is_string($username) || !is_string($email) ||
-            !is_string($password) || !is_string($confirmPassword)) {
-            $message = "Data yang dimasukkan tidak valid.";
-        } elseif (!preg_match('/^[a-zA-Z0-9._-]{3,50}$/', $username)) {
-            $message = "Username harus 3-50 karakter dan hanya menggunakan huruf, angka, titik, garis bawah, atau tanda hubung.";
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $message = "Format email tidak valid.";
-        } elseif (strlen($password) < 10) {
-            $message = "Password minimal 10 karakter.";
-        } elseif ($password !== $confirmPassword) {
-            $message = "Konfirmasi password tidak cocok.";
+        // =========================================
+        // VALIDASI TIPE INPUT
+        // =========================================
+
+        $usernameInput = $_POST['username'] ?? '';
+        $emailInput = $_POST['email'] ?? '';
+        $passwordInput = $_POST['password'] ?? '';
+        $confirmInput = $_POST['confirm_password'] ?? '';
+
+        if (
+            !is_string($usernameInput) ||
+            !is_string($emailInput) ||
+            !is_string($passwordInput) ||
+            !is_string($confirmInput)
+        ) {
+
+            $message = "Format input tidak valid.";
+
         } else {
-            try {
-                // Pastikan belum ada akun lain
-                $check = $conn->prepare(
-                    "SELECT id FROM users
-                     WHERE username = ? OR email = ?
-                     LIMIT 1"
-                );
 
-                $check->bind_param("ss", $username, $email);
-                $check->execute();
-                $check->store_result();
+            $username = trim($usernameInput);
+            $email = strtolower(trim($emailInput));
+            $password = $passwordInput;
+            $confirmPassword = $confirmInput;
 
-                if ($check->num_rows > 0) {
-                    $message = "Username atau email sudah digunakan.";
-                    $check->close();
-                } else {
-                    $check->close();
+            // =========================================
+            // VALIDASI DATA
+            // =========================================
 
-                    // Periksa ulang sebelum membuat akun
-                    $result = $conn->query("SELECT COUNT(*) FROM users");
-                    $currentCount = (int)$result->fetch_row()[0];
+            if (
+                !preg_match(
+                    '/\A[a-zA-Z0-9._-]{3,50}\z/',
+                    $username
+                )
+            ) {
 
-                    if ($currentCount > 0) {
-                        $isInstalled = true;
-                        $message = "Akun sudah dibuat. Instalasi tidak dapat diulang.";
-                    } else {
-                        $hashedPassword = password_hash(
-                            $password,
-                            PASSWORD_DEFAULT
+                $message = "Username harus 3-50 karakter dan hanya menggunakan huruf, angka, titik, garis bawah, atau tanda hubung.";
+
+            } elseif (
+                strlen($email) > 100 ||
+                !filter_var($email, FILTER_VALIDATE_EMAIL)
+            ) {
+
+                $message = "Format email tidak valid.";
+
+            } elseif (strlen($password) < 10) {
+
+                $message = "Password minimal 10 karakter.";
+
+            } elseif (strlen($password) > 72) {
+
+                $message = "Password maksimal 72 byte.";
+
+            } elseif ($password !== $confirmPassword) {
+
+                $message = "Konfirmasi password tidak cocok.";
+
+            } else {
+
+                // =========================================
+                // LOCK PROSES INSTALASI
+                // Mencegah dua instalasi bersamaan
+                // =========================================
+
+                $lockName = 'hris_initial_setup';
+                $lockAcquired = false;
+
+                try {
+
+                    $lockStmt = $conn->prepare(
+                        "SELECT GET_LOCK(?, 5)"
+                    );
+
+                    if (!$lockStmt) {
+                        throw new RuntimeException(
+                            "Gagal membuat instalasi lock."
                         );
-
-                        $stmt = $conn->prepare(
-                            "INSERT INTO users
-                            (username, email, password, role, karyawan_id, status)
-                            VALUES (?, ?, ?, 'superadmin', NULL, 'aktif')"
-                        );
-
-                        $stmt->bind_param(
-                            "sss",
-                            $username,
-                            $email,
-                            $hashedPassword
-                        );
-
-                        $stmt->execute();
-                        $stmt->close();
-
-                        unset($_SESSION['setup_csrf']);
-
-                        $success = true;
-                        $isInstalled = true;
-                        $message = "Akun Superadmin berhasil dibuat!";
                     }
+
+                    $lockStmt->bind_param(
+                        "s",
+                        $lockName
+                    );
+
+                    $lockStmt->execute();
+
+                    $lockStmt->bind_result($lockResult);
+
+                    $lockStmt->fetch();
+
+                    $lockStmt->close();
+
+                    $lockAcquired = ((int)$lockResult === 1);
+
+                    if (!$lockAcquired) {
+
+                        $message = "Proses instalasi sedang berjalan. Silakan coba kembali.";
+
+                    } else {
+
+                        try {
+
+                            // Periksa ulang saat lock sudah diperoleh
+                            $currentCount = getUserCount($conn);
+
+                            if ($currentCount > 0) {
+
+                                $isInstalled = true;
+
+                                $message = "Akun sudah tersedia. Instalasi tidak dapat diulang.";
+
+                            } else {
+
+                                // =========================================
+                                // HASH PASSWORD
+                                // =========================================
+
+                                $hashedPassword = password_hash(
+                                    $password,
+                                    PASSWORD_DEFAULT
+                                );
+
+                                if ($hashedPassword === false) {
+                                    throw new RuntimeException(
+                                        "Gagal membuat password hash."
+                                    );
+                                }
+
+                                // =========================================
+                                // INSERT SUPERADMIN
+                                // =========================================
+
+                                $stmt = $conn->prepare(
+                                    "INSERT INTO users (
+                                        username,
+                                        email,
+                                        password,
+                                        role,
+                                        karyawan_id,
+                                        status
+                                    ) VALUES (
+                                        ?, ?, ?, 'superadmin', NULL, 'aktif'
+                                    )"
+                                );
+
+                                if (!$stmt) {
+                                    throw new RuntimeException(
+                                        "Gagal menyiapkan query akun."
+                                    );
+                                }
+
+                                $stmt->bind_param(
+                                    "sss",
+                                    $username,
+                                    $email,
+                                    $hashedPassword
+                                );
+
+                                $stmt->execute();
+
+                                $stmt->close();
+
+                                $success = true;
+                                $isInstalled = true;
+
+                                unset($_SESSION['setup_csrf']);
+
+                                $message = "Akun Superadmin berhasil dibuat!";
+
+                            }
+
+                        } finally {
+
+                            // Lepaskan lock setelah proses selesai
+                            $release = $conn->prepare(
+                                "SELECT RELEASE_LOCK(?)"
+                            );
+
+                            if ($release) {
+
+                                $release->bind_param(
+                                    "s",
+                                    $lockName
+                                );
+
+                                $release->execute();
+                                $release->close();
+
+                            }
+
+                        }
+
+                    }
+
+                } catch (Throwable $e) {
+
+                    error_log($e->getMessage());
+
+                    $message = "Gagal membuat akun. Periksa konfigurasi dan struktur database.";
+
                 }
-            } catch (Throwable $e) {
-                error_log($e->getMessage());
-                $message = "Gagal membuat akun. Periksa struktur tabel users.";
+
             }
+
         }
+
     }
+
 }
 
-// Buat token keamanan form
-if (!$isInstalled && !isset($_SESSION['setup_csrf'])) {
-    $_SESSION['setup_csrf'] = bin2hex(random_bytes(32));
+// =========================================
+// TOKEN CSRF
+// =========================================
+
+if (
+    !$isInstalled &&
+    !isset($_SESSION['setup_csrf'])
+) {
+
+    $_SESSION['setup_csrf'] = bin2hex(
+        random_bytes(32)
+    );
+
 }
 
 $csrfToken = $_SESSION['setup_csrf'] ?? '';
+
 ?>
+
 
 
 <!DOCTYPE html>

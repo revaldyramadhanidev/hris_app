@@ -1,24 +1,164 @@
 <?php
 
-include '../config/koneksi.php';
+require_once __DIR__ . '/../config/koneksi.php';
 
-if(!isset($_SESSION['login'])){
-    header("Location:../login.php");
+// =====================================
+// VALIDASI SESSION LOGIN
+// =====================================
+
+if (
+    !isset($_SESSION['login']) ||
+    $_SESSION['login'] !== true
+) {
+    header("Location: ../login.php");
     exit;
 }
 
-if($_SESSION['role'] != 'superadmin'){
+// =====================================
+// VALIDASI ROLE SUPERADMIN
+// =====================================
+
+if (
+    !isset($_SESSION['role']) ||
+    $_SESSION['role'] !== 'superadmin'
+) {
+    http_response_code(403);
 
     echo "
     <script>
-        alert('Hanya Super Admin yang bisa akses!');
-        window.location='../index.php';
+        alert('Hanya Super Admin yang bisa mengakses halaman ini!');
+        window.location.href='../index.php';
     </script>
     ";
 
     exit;
+}
+
+// =====================================
+// VALIDASI USER ID
+// =====================================
+
+$user_id = filter_var(
+    $_SESSION['user_id'] ?? null,
+    FILTER_VALIDATE_INT
+);
+
+if ($user_id === false || $user_id === null || $user_id < 1) {
+
+    session_unset();
+    session_destroy();
+
+    header("Location: ../login.php?error=unauthorized");
+    exit;
 
 }
+
+// =====================================
+// AMBIL DATA PROFIL DAN STATUS AKUN
+// Menggunakan prepared statement
+// =====================================
+
+$profileStmt = $conn->prepare(
+
+    "SELECT
+        users.username,
+        users.role,
+        users.status,
+        karyawan.nama,
+        karyawan.nik,
+        karyawan.foto,
+        jabatan.nama_jabatan AS jabatan
+
+    FROM users
+
+    LEFT JOIN karyawan
+        ON users.karyawan_id = karyawan.id
+
+    LEFT JOIN jabatan
+        ON karyawan.jabatan_id = jabatan.id
+
+    WHERE users.id = ?
+    LIMIT 1"
+
+);
+
+if (!$profileStmt) {
+
+    error_log(
+        "Profile query prepare error: " .
+        mysqli_error($conn)
+    );
+
+    http_response_code(500);
+    exit("Terjadi kesalahan saat memuat profil.");
+
+}
+
+$profileStmt->bind_param("i", $user_id);
+
+if (!$profileStmt->execute()) {
+
+    error_log(
+        "Profile query execute error: " .
+        $profileStmt->error
+    );
+
+    $profileStmt->close();
+
+    http_response_code(500);
+    exit("Terjadi kesalahan saat memuat profil.");
+
+}
+
+// Mengambil hasil tanpa ketergantungan mysqlnd
+
+$profileStmt->bind_result(
+    $dbUsername,
+    $dbRole,
+    $dbStatus,
+    $dbNama,
+    $dbNik,
+    $dbFoto,
+    $dbJabatan
+);
+
+$profileFound = $profileStmt->fetch();
+
+$profileStmt->close();
+
+// =====================================
+// VALIDASI ULANG ROLE DAN STATUS DATABASE
+// =====================================
+
+if (
+    $profileFound !== true ||
+    $dbRole !== 'superadmin' ||
+    $dbStatus !== 'aktif'
+) {
+
+    session_unset();
+    session_destroy();
+
+    header("Location: ../login.php?error=unauthorized");
+    exit;
+
+}
+
+// Perbarui data session dari database
+
+$_SESSION['username'] = $dbUsername;
+$_SESSION['role'] = $dbRole;
+
+// Data profil untuk dashboard
+
+$profileData = [
+    'username' => $dbUsername,
+    'role'     => $dbRole,
+    'nama'     => $dbNama,
+    'nik'      => $dbNik,
+    'foto'     => $dbFoto,
+    'jabatan'  => $dbJabatan
+];
 
 // =====================================
 // AVATAR INITIALS HELPER
